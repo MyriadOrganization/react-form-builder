@@ -13,6 +13,9 @@ $slider-horizontal-width: 100%;
       border: 0;
       border-radius: 2px;
     }
+    .tooltip {
+      transform: translateX(-50%);
+    }
   }
   .slider-selection {
     background: var(--rfb-primary);
@@ -33,5 +36,8 @@ $slider-horizontal-width: 100%;
   }
   .tooltip {
     font-family: var(--rfb-font);
+    &.in {
+      opacity: 0.9;
+    }
   }
 }
