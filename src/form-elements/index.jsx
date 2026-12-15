@@ -1051,6 +1051,22 @@ class FileUpload extends React.Component {
   }
 }
 
+const MAX_RANGE_MARKS = 11;
+
+const rangeMarks = (data) => {
+  const min = parseInt(data.min_value, 10);
+  const max = parseInt(data.max_value, 10);
+  if (!Number.isFinite(min) || !Number.isFinite(max) || max <= min) return [];
+
+  const parsedStep = parseInt(data.step, 10);
+  const increment = parsedStep > 0 ? parsedStep : 1;
+  const intervals = (max - min) / increment;
+  const marksLineUpWithTrack = Number.isInteger(intervals);
+  if (!marksLineUpWithTrack || intervals >= MAX_RANGE_MARKS) return [min, max];
+
+  return Array.from({ length: intervals + 1 }, (_, idx) => min + idx * increment);
+};
+
 class Range extends React.Component {
   constructor(props) {
     super(props);
@@ -1065,8 +1081,19 @@ class Range extends React.Component {
 
   changeValue = (e) => {
     const { target } = e;
-    this.setState({
-      value: target.value,
+    this.setState(
+      {
+        value: target.value,
+      },
+      this.notifyChange,
+    );
+  };
+
+  notifyChange = () => {
+    const { props } = this;
+    if (!props.mutable || props.read_only || !props.handleChange) return;
+    props.handleChange({
+      target: { name: props.data.field_name, value: this.state.value },
     });
   };
 
@@ -1083,19 +1110,15 @@ class Range extends React.Component {
     props.value = this.state.value;
     props.change = this.changeValue;
 
-    if (this.props.mutable) {
-      props.ref = this.inputField;
-      props.onChange = this.props.handleChange;
+    if (this.props.read_only) {
+      props.disabled = "disabled";
     }
 
-    const datalist = [];
-    for (
-      let i = parseInt(props.min_value, 10);
-      i <= parseInt(props.max_value, 10);
-      i += parseInt(props.step, 10)
-    ) {
-      datalist.push(i);
+    if (this.props.mutable) {
+      props.ref = this.inputField;
     }
+
+    const datalist = rangeMarks(this.props.data);
 
     const oneBig = 100 / (datalist.length - 1);
 
@@ -1114,7 +1137,7 @@ class Range extends React.Component {
       if (idx === datalist.length - 1) {
         option_props.style = { width: `${w}%`, textAlign: "right" };
       }
-      return <label {...option_props}>{d}</label>;
+      return <span {...option_props}>{d}</span>;
     });
 
     let baseClasses = "SortableItem rfb-item";
